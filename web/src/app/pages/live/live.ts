@@ -1,8 +1,8 @@
 import { Component, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Functions } from '@angular/fire/functions';
 import { DevicesService, typeLabel } from '../../core/devices.service';
 import { LiveSession } from '../../core/live-session';
+import { LiveStreamsService } from '../../core/live-streams.service';
 import { ThumbsService } from '../../core/thumbs.service';
 
 const SESSION_MS = 5 * 60_000;
@@ -16,7 +16,7 @@ const SESSION_MS = 5 * 60_000;
 export class Live implements OnDestroy {
   readonly id = input.required<string>();
 
-  private functions = inject(Functions);
+  private streams = inject(LiveStreamsService);
   private thumbs = inject(ThumbsService);
   private snapTimer = setInterval(() => this.snap(), 20_000);
   private devices = inject(DevicesService);
@@ -44,8 +44,8 @@ export class Live implements OnDestroy {
   private onVisibility = () => {
     const s = this.session();
     if (!s) return;
-    if (document.hidden) void s.stop();
-    else void s.start();
+    if (document.hidden) this.streams.release(s.deviceId);
+    else this.streams.acquire(s.deviceId, this.device()?.canExtend ?? false);
   };
 
   constructor() {
@@ -53,9 +53,7 @@ export class Live implements OnDestroy {
     effect(() => {
       const d = this.device();
       if (!d || untracked(this.session)) return;
-      const s = new LiveSession(this.functions, d.id, d.canExtend);
-      this.session.set(s);
-      void s.start();
+      this.session.set(this.streams.acquire(d.id, d.canExtend));
     });
     effect(() => {
       const el = this.video()?.nativeElement;
@@ -94,6 +92,7 @@ export class Live implements OnDestroy {
     document.removeEventListener('visibilitychange', this.onVisibility);
     clearInterval(this.snapTimer);
     this.snap();
-    void this.session()?.stop();
+    const s = this.session();
+    if (s && !document.hidden) this.streams.release(s.deviceId);
   }
 }

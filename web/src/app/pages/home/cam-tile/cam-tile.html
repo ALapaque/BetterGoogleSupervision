@@ -9,6 +9,10 @@
     <span class="mono idx">cam {{ pad(index() + 1) }}</span>
     @if (streaming()) {
       <span class="mono badge live"><span class="dot blink"></span> live</span>
+    } @else if (session()?.status() === 'waiting') {
+      <span class="mono badge">quota · {{ session()?.retryInS() }} s</span>
+    } @else if (session()?.status() === 'error') {
+      <span class="mono badge faint">erreur</span>
     } @else if (session()) {
       <span class="mono badge">connexion…</span>
     } @else if (thumb()) {

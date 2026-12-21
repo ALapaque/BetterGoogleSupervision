@@ -10,6 +10,9 @@
         <p class="mono err">Flux interrompu</p>
         <p class="detail">{{ s?.error() }}</p>
         <button class="btn primary" (click)="retry()">Relancer</button>
+      } @else if (st === 'waiting') {
+        <p class="mono wait"><span class="dot blink"></span> Limite Google atteinte</p>
+        <p class="detail">Google limite le nombre de flux par minute. Nouvel essai dans {{ s?.retryInS() }} s.</p>
       } @else if (!device() && devicesLoaded()) {
         <p class="mono err">Caméra inconnue</p>
       } @else {

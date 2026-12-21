@@ -1,7 +1,8 @@
 import { signal, computed } from '@angular/core';
-import { Functions, httpsCallable } from '@angular/fire/functions';
+import type { Command } from './live-streams.service';
 
-export type LiveStatus = 'idle' | 'connecting' | 'live' | 'renewing' | 'error' | 'stopped';
+export type LiveStatus = 'idle' | 'connecting' | 'live' | 'renewing' | 'waiting' | 'error' | 'stopped';
+type Call = <T>(cmd: Command, data: object) => Promise<T>;
 
 interface Session {
   pc: RTCPeerConnection;
@@ -11,6 +12,9 @@ interface Session {
 
 /** Renouvelle 40 s avant l'expiration (sessions de 5 min côté Google). */
 const RENEW_MARGIN_MS = 40_000;
+const MAX_RETRIES = 4;
+
+const isQuota = (e: unknown) => (e as { code?: string })?.code === 'functions/resource-exhausted';
 
 /**
  * Session WebRTC vers une caméra Nest. Le navigateur fait tout le WebRTC ;
@@ -20,6 +24,7 @@ export class LiveSession {
   readonly status = signal<LiveStatus>('idle');
   readonly stream = signal<MediaStream | null>(null);
   readonly expiresAt = signal<number | null>(null);
+  readonly retryAt = signal<number | null>(null);
   readonly now = signal(Date.now());
   readonly error = signal<string | null>(null);
   readonly renewals = signal(0);
@@ -27,27 +32,46 @@ export class LiveSession {
     const e = this.expiresAt();
     return e == null ? null : Math.max(0, e - this.now());
   });
+  readonly retryInS = computed(() => {
+    const r = this.retryAt();
+    return r == null ? null : Math.max(0, Math.ceil((r - this.now()) / 1000));
+  });
 
   private current: Session | null = null;
   private ticker: ReturnType<typeof setInterval> | null = null;
   private renewing = false;
   private disposed = false;
+  private starting = false;
+  private renewNotBefore = 0;
 
   constructor(
-    private functions: Functions,
-    private deviceId: string,
+    private call: Call,
+    readonly deviceId: string,
     private canExtend: boolean,
   ) {}
 
   async start(): Promise<void> {
+    if (this.starting) return;
+    this.starting = true;
     this.disposed = false;
-    this.status.set('connecting');
     this.error.set(null);
+    this.startTicker();
     try {
-      this.current = await this.open();
-      this.startTicker();
+      for (let attempt = 0; ; attempt++) {
+        this.status.set('connecting');
+        try {
+          this.current = await this.open();
+          return;
+        } catch (e) {
+          if (this.disposed) return;
+          if (!isQuota(e) || attempt >= MAX_RETRIES) throw e;
+          await this.waitQuota(attempt);
+        }
+      }
     } catch (e) {
       this.fail(e);
+    } finally {
+      this.starting = false;
     }
   }
 
@@ -59,8 +83,21 @@ export class LiveSession {
     this.current = null;
     this.stream.set(null);
     this.expiresAt.set(null);
+    this.retryAt.set(null);
     this.status.set('stopped');
-    if (s) await this.close(s);
+    if (s) {
+      s.pc.close();
+      // Courtoisie envers la caméra ; si le quota est plein, la session expirera seule.
+      this.call('stopLive', { deviceId: this.deviceId, mediaSessionId: s.mediaSessionId }).catch(() => {});
+    }
+  }
+
+  private async waitQuota(attempt: number): Promise<void> {
+    const delay = 20_000 * (attempt + 1);
+    this.retryAt.set(Date.now() + delay);
+    this.status.set('waiting');
+    await new Promise((r) => setTimeout(r, delay));
+    this.retryAt.set(null);
   }
 
   /** Ouvre une nouvelle connexion ; la vidéo bascule dessus dès que la piste arrive. */
@@ -79,32 +116,31 @@ export class LiveSession {
       };
     });
     pc.onconnectionstatechange = () => {
-      if (pc === this.current?.pc && (pc.connectionState === 'failed' || pc.connectionState === 'disconnected')) {
-        void this.renew(true);
-      }
+      if (pc === this.current?.pc && pc.connectionState === 'failed') void this.renew(true);
     };
 
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    const r = await httpsCallable<
-      { deviceId: string; offerSdp: string },
-      { answerSdp: string; mediaSessionId: string; expiresAt: string }
-    >(this.functions, 'startLive')({ deviceId: this.deviceId, offerSdp: offer.sdp! });
-    // L'answerSdp expire au bout de 30 s : on l'applique immédiatement.
-    await pc.setRemoteDescription({ type: 'answer', sdp: r.data.answerSdp });
-
-    await Promise.race([
-      gotVideo,
-      new Promise((_, rej) => setTimeout(() => rej(new Error('Aucune image reçue après 20 s')), 20_000)),
-    ]);
-    if (this.disposed) {
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      const r = await this.call<{ answerSdp: string; mediaSessionId: string; expiresAt: string }>('startLive', {
+        deviceId: this.deviceId,
+        offerSdp: offer.sdp!,
+      });
+      // L'answerSdp expire au bout de 30 s : on l'applique immédiatement.
+      await pc.setRemoteDescription({ type: 'answer', sdp: r.answerSdp });
+      await Promise.race([
+        gotVideo,
+        new Promise((_, rej) => setTimeout(() => rej(new Error('Aucune image reçue après 20 s')), 20_000)),
+      ]);
+      if (this.disposed) throw new Error('stopped');
+      this.stream.set(remote);
+      this.expiresAt.set(Date.parse(r.expiresAt));
+      this.status.set('live');
+      return { pc, mediaSessionId: r.mediaSessionId, expiresAt: Date.parse(r.expiresAt) };
+    } catch (e) {
       pc.close();
-      throw new Error('stopped');
+      throw e;
     }
-    this.stream.set(remote);
-    this.expiresAt.set(Date.parse(r.data.expiresAt));
-    this.status.set('live');
-    return { pc, mediaSessionId: r.data.mediaSessionId, expiresAt: Date.parse(r.data.expiresAt) };
   }
 
   private startTicker(): void {
@@ -112,7 +148,7 @@ export class LiveSession {
     this.ticker = setInterval(() => {
       this.now.set(Date.now());
       const s = this.current;
-      if (s && s.expiresAt - Date.now() < RENEW_MARGIN_MS) void this.renew(false);
+      if (s && s.expiresAt - Date.now() < RENEW_MARGIN_MS && Date.now() >= this.renewNotBefore) void this.renew(false);
     }, 1000);
   }
 
@@ -125,23 +161,29 @@ export class LiveSession {
     try {
       if (this.canExtend && !force) {
         try {
-          const r = await httpsCallable<{ deviceId: string; mediaSessionId: string }, { mediaSessionId: string; expiresAt: string }>(
-            this.functions,
-            'extendLive',
-          )({ deviceId: this.deviceId, mediaSessionId: old.mediaSessionId });
-          old.mediaSessionId = r.data.mediaSessionId;
-          old.expiresAt = Date.parse(r.data.expiresAt);
+          const r = await this.call<{ mediaSessionId: string; expiresAt: string }>('extendLive', {
+            deviceId: this.deviceId,
+            mediaSessionId: old.mediaSessionId,
+          });
+          old.mediaSessionId = r.mediaSessionId;
+          old.expiresAt = Date.parse(r.expiresAt);
           this.expiresAt.set(old.expiresAt);
           this.status.set('live');
           this.renewals.update((n) => n + 1);
           return;
-        } catch {
-          // Extension refusée : on retombe sur une nouvelle session.
+        } catch (e) {
+          // Quota plein : on réessaiera au prochain tick tant que la session n'a pas expiré.
+          if (isQuota(e) && old.expiresAt > Date.now() + 15_000) {
+            this.renewNotBefore = Date.now() + 10_000;
+            this.status.set('live');
+            return;
+          }
         }
       }
       this.current = await this.open();
       this.renewals.update((n) => n + 1);
-      void this.close(old);
+      // L'ancienne session n'est pas stoppée explicitement : elle expire seule, ce qui économise le quota.
+      old.pc.close();
     } catch (e) {
       if (!this.disposed) this.fail(e);
     } finally {
@@ -149,18 +191,9 @@ export class LiveSession {
     }
   }
 
-  private async close(s: Session): Promise<void> {
-    s.pc.close();
-    try {
-      await httpsCallable(this.functions, 'stopLive')({ deviceId: this.deviceId, mediaSessionId: s.mediaSessionId });
-    } catch {
-      /* la session expirera d'elle-même */
-    }
-  }
-
   private fail(e: unknown): void {
     if ((e as Error).message === 'stopped') return;
-    this.error.set((e as Error).message ?? String(e));
+    this.error.set(isQuota(e) ? 'Limite de commandes Google atteinte, réessaie dans une minute.' : ((e as Error).message ?? String(e)));
     this.status.set('error');
   }
 }

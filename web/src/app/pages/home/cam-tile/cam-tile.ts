@@ -1,8 +1,8 @@
 import { Component, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Functions } from '@angular/fire/functions';
 import { Device, typeLabel } from '../../../core/devices.service';
 import { LiveSession } from '../../../core/live-session';
+import { LiveStreamsService } from '../../../core/live-streams.service';
 import { ThumbsService, ago } from '../../../core/thumbs.service';
 
 @Component({
@@ -18,7 +18,7 @@ export class CamTile implements OnDestroy {
   readonly live = input(false);
   readonly now = input(Date.now());
 
-  private functions = inject(Functions);
+  private streams = inject(LiveStreamsService);
   private thumbs = inject(ThumbsService);
   private video = viewChild<ElementRef<HTMLVideoElement>>('video');
 
@@ -53,9 +53,7 @@ export class CamTile implements OnDestroy {
   private startLive(): void {
     if (this.session()) return;
     const d = this.device();
-    const s = new LiveSession(this.functions, d.id, d.canExtend);
-    this.session.set(s);
-    void s.start();
+    this.session.set(this.streams.acquire(d.id, d.canExtend));
     // Vignette rafraîchie toutes les 20 s tant que la mosaïque tourne.
     this.snapTimer = setInterval(() => this.snap(), 20_000);
     setTimeout(() => this.snap(), 2500);
@@ -68,7 +66,7 @@ export class CamTile implements OnDestroy {
     if (this.snapTimer) clearInterval(this.snapTimer);
     this.snapTimer = null;
     this.session.set(null);
-    void s.stop();
+    this.streams.release(s.deviceId);
   }
 
   private snap(): void {

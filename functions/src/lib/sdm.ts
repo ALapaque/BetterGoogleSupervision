@@ -1,3 +1,4 @@
+import { HttpsError } from 'firebase-functions/v2/https';
 import { OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, SDM_PROJECT_ID, SDM_REFRESH_TOKEN } from './config';
 
 const SDM_BASE = 'https://smartdevicemanagement.googleapis.com/v1';
@@ -35,6 +36,8 @@ export async function sdmFetch<T>(path: string, init: RequestInit = {}): Promise
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers },
   });
   if (res.status === 401) cached = null;
+  // Quota Google (10 commandes/min/utilisateur, 5/min/appareil) : erreur explicite pour que le front patiente.
+  if (res.status === 429) throw new HttpsError('resource-exhausted', 'Limite de commandes Google atteinte', { retryAfterMs: 30_000 });
   if (!res.ok) throw new Error(`SDM ${path} failed: ${res.status} ${await res.text()}`);
   return (await res.json()) as T;
 }
