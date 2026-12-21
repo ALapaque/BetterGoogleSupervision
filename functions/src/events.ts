@@ -36,6 +36,7 @@ export const onSdmEvent = onMessagePublished(
   { topic: 'sdm-events', secrets: SDM_SECRETS, memory: '512MiB', timeoutSeconds: 60, retry: false },
   async (msg) => {
     const data = msg.data.message.json as SdmEventMessage;
+    logger.info('SDM', { device: data.resourceUpdate?.name?.split('/').pop()?.slice(0, 12), events: Object.keys(data.resourceUpdate?.events ?? {}), thread: data.eventThreadState, traits: Object.keys((data.resourceUpdate as { traits?: object })?.traits ?? {}) });
     const events = data.resourceUpdate?.events;
     if (!events || !data.resourceUpdate) return; // changement de trait, relation… ignorés ici
 

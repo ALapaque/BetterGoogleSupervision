@@ -40,6 +40,10 @@ export class CamTile implements OnDestroy {
       const el = this.video()?.nativeElement;
       const stream = this.session()?.stream();
       if (el && stream && el.srcObject !== stream) {
+        // Mosaïque toujours muette : propriété forcée (l'attribut seul n'est pas fiable, surtout sur Safari).
+        el.muted = true;
+        el.defaultMuted = true;
+        el.volume = 0;
         el.srcObject = stream;
         void el.play().catch(() => {});
       }
