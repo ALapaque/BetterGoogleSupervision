@@ -1,0 +1,53 @@
+<header>
+  <h1>Événements</h1>
+  <p class="mono sub">{{ loading() ? 'chargement…' : rows().length ? 'historique 30 jours' : '' }}</p>
+</header>
+
+<div class="filters">
+  <div class="chips" role="group" aria-label="Caméra">
+    <button class="chip mono" [class.on]="!deviceFilter()" (click)="deviceFilter.set(null)">Toutes</button>
+    @for (d of devices.devices(); track d.id) {
+      <button class="chip mono" [class.on]="deviceFilter() === d.id" (click)="deviceFilter.set(deviceFilter() === d.id ? null : d.id)">
+        {{ d.name }}
+      </button>
+    }
+  </div>
+  <div class="chips" role="group" aria-label="Type">
+    @for (k of kinds; track k) {
+      <button class="chip mono kind" [attr.data-k]="k" [class.on]="kindFilter() === k" (click)="kindFilter.set(kindFilter() === k ? null : k)">
+        {{ labels[k] }}
+      </button>
+    }
+  </div>
+</div>
+
+@if (!loading() && !rows().length) {
+  <div class="empty">
+    <p class="mono">Rien pour l'instant.</p>
+    <p>Les nouveaux événements de tes caméras apparaîtront ici en temps réel, avec leur image quand la caméra en fournit une.</p>
+  </div>
+}
+
+<cdk-virtual-scroll-viewport scrollWindow [itemSize]="84" [minBufferPx]="800" [maxBufferPx]="1600">
+  <ng-container *cdkVirtualFor="let r of rows(); trackBy: trackRow">
+    @if (r.kind === 'day') {
+      <h2 class="day mono">{{ r.label }}</h2>
+    } @else {
+      <a class="row" [routerLink]="['/events', r.ev.id]">
+        <app-event-media class="thumb" [path]="r.ev.mediaPath" [kind]="r.ev.mediaKind" />
+        <div class="body">
+          <strong>{{ deviceName(r.ev.deviceId) }}</strong>
+          <span class="kinds">
+            @for (k of sortedKinds(r.ev.types); track k) {
+              <span class="k mono" [attr.data-k]="k">{{ labels[k] }}</span>
+            }
+          </span>
+        </div>
+        <time class="mono">
+          @if (r.ev.state !== 'ENDED') { <span class="dot blink"></span> }
+          {{ formatWhen(r.ev.startedAt) }}
+        </time>
+      </a>
+    }
+  </ng-container>
+</cdk-virtual-scroll-viewport>

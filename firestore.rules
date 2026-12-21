@@ -1,6 +1,6 @@
 rules_version = '2';
-// Seul le compte propriétaire (custom claim `owner`, posé par scripts/grant-owner.mjs) peut lire.
-// Les écritures « système » (devices, events) passent par les functions (Admin SDK).
+// Accès réservé aux comptes autorisés (custom claim `owner`, posé par la function claimOwner).
+// devices et events sont écrits par les functions (Admin SDK) ; chaque compte gère ses réglages et ses jetons.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
@@ -8,8 +8,13 @@ service cloud.firestore {
     }
     match /devices/{id} { allow read: if isOwner(); }
     match /events/{id} { allow read: if isOwner(); }
-    match /settings/{id} { allow read, write: if isOwner(); }
-    match /fcmTokens/{token} { allow read, write: if isOwner(); }
+    match /settings/{uid} {
+      allow read, write: if isOwner() && request.auth.uid == uid;
+    }
+    match /fcmTokens/{token} {
+      allow create, update: if isOwner() && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if isOwner() && resource.data.uid == request.auth.uid;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

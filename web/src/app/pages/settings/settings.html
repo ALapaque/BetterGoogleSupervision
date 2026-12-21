@@ -1,0 +1,75 @@
+<header>
+  <h1>Réglages</h1>
+  <p class="mono sub">propres à {{ auth.user()?.email }}</p>
+</header>
+
+<section class="block push">
+  <h2 class="mono">Notifications sur cet appareil</h2>
+  @switch (s.push()) {
+    @case ('enabled') {
+      <p class="state ok mono"><span class="dot"></span> activées</p>
+      <button class="btn" (click)="s.disablePush()">Désactiver ici</button>
+    }
+    @case ('needs-install') {
+      <p class="hint">Sur iPhone, les notifications ne marchent que dans l'app installée : touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b>, ouvre Vigie depuis l'icône et reviens ici.</p>
+    }
+    @case ('denied') {
+      <p class="hint">Les notifications sont bloquées pour Vigie. Réactive-les dans les réglages du téléphone (Notifications → Vigie), puis reviens ici.</p>
+    }
+    @case ('unsupported') {
+      <p class="hint">Ce navigateur ne gère pas les notifications push.</p>
+    }
+    @default {
+      <button class="btn primary" (click)="s.enablePush()" [disabled]="s.push() === 'working'">
+        {{ s.push() === 'working' ? 'Activation…' : 'Activer les notifications' }}
+      </button>
+    }
+  }
+  @if (s.pushError(); as e) { <p class="mono err">{{ e }}</p> }
+  <label class="switch">
+    <input type="checkbox" [checked]="s.settings().enabled" (change)="s.save({ enabled: !s.settings().enabled })" />
+    <span>Recevoir des alertes (tous appareils)</span>
+  </label>
+</section>
+
+<section class="block">
+  <h2 class="mono">Quoi notifier</h2>
+  <p class="hint">Une seule notification par événement, même s'il dure.</p>
+  <div class="cams">
+    @for (c of cams(); track c.device.id) {
+      <div class="cam">
+        <h3>{{ c.device.name }}</h3>
+        <div class="toggles">
+          @for (k of c.kinds; track k) {
+            <button class="tog mono" [attr.data-k]="k" [class.on]="isOn(c.device.id, k)" [attr.aria-pressed]="isOn(c.device.id, k)"
+                    (click)="s.toggleKind(c.device.id, k)">
+              <span class="box"></span>{{ labels[k] }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="mono">Plages de silence</h2>
+  <p class="hint">Aucune notification pendant ces heures (heure de Bruxelles). Les événements restent enregistrés.</p>
+  @for (q of s.settings().quietHours; track $index) {
+    <div class="quiet mono">
+      <span>{{ q.start }} → {{ q.end }}</span>
+      <button class="link" (click)="removeQuiet($index)" aria-label="Supprimer">Supprimer</button>
+    </div>
+  }
+  <div class="add">
+    <input type="time" [value]="newStart()" (change)="newStart.set(value($event))" aria-label="Début" />
+    <span class="mono">→</span>
+    <input type="time" [value]="newEnd()" (change)="newEnd.set(value($event))" aria-label="Fin" />
+    <button class="btn" (click)="addQuiet()">Ajouter</button>
+  </div>
+</section>
+
+<footer class="mono">
+  <span>{{ auth.user()?.email }}</span>
+  <button class="link" (click)="auth.signOut()">Déconnexion</button>
+</footer>

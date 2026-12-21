@@ -30,3 +30,4 @@ export const syncDevices = onCall({ secrets: SDM_SECRETS }, async (req) => {
 });
 
 export { startLive, extendLive, stopLive } from './live';
+export { onSdmEvent } from './events';

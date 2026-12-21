@@ -2,6 +2,10 @@ import { defineSecret, defineString } from 'firebase-functions/params';
 
 /** Région des functions (proche de l'utilisateur). Le bucket, lui, est en us-central1 (quota gratuit). */
 export const REGION = 'europe-west1';
+/** Bucket média (us-central1, quota gratuit). */
+export const MEDIA_BUCKET = 'nest-cam-93711-media';
+/** Fuseau des plages de silence. */
+export const TIMEZONE = 'Europe/Brussels';
 
 /** ID du projet Device Access (UUID de console.nest.google.com, pas l'ID GCP). */
 export const SDM_PROJECT_ID = defineString('SDM_PROJECT_ID');

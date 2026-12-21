@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  padding: calc(var(--gutter) + var(--safe-top)) var(--gutter) var(--gutter);
+  --k-chime: var(--amber);
+  --k-person: #7fc8ff;
+  --k-motion: var(--muted);
+  --k-sound: #c79bff;
+}
+
+header { border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 9vw, 5.5rem);
+  line-height: 0.82;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-variation-settings: 'wdth' 62;
+}
+.sub { color: var(--muted); margin: 0.7rem 0 0; }
+
+.filters { display: grid; gap: 0.5rem; padding: 1rem 0; position: sticky; top: 0; z-index: 5; background: linear-gradient(var(--ink) 80%, transparent); }
+.chips { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.chip {
+  flex: none;
+  padding: 0.55em 0.8em;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  &.on { border-color: var(--amber); color: var(--amber); }
+  &.kind.on { border-color: var(--k); color: var(--k); }
+}
+[data-k='chime'] { --k: var(--k-chime); }
+[data-k='person'] { --k: var(--k-person); }
+[data-k='motion'] { --k: var(--k-motion); }
+[data-k='sound'] { --k: var(--k-sound); }
+
+.day {
+  height: 84px;
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 12px;
+  color: var(--faint);
+  border-bottom: 1px solid var(--line);
+}
+
+.row {
+  height: 84px;
+  display: grid;
+  grid-template-columns: 112px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.15s;
+  &:hover { background: var(--panel); }
+}
+.thumb { width: 112px; aspect-ratio: 16 / 9; border: 1px solid var(--line); }
+.body { display: grid; gap: 6px; min-width: 0; }
+strong { font-weight: 700; text-transform: uppercase; font-variation-settings: 'wdth' 80; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kinds { display: flex; gap: 6px; flex-wrap: wrap; }
+.k { color: var(--k); font-size: 0.6rem; }
+.k::before { content: '■ '; }
+time { color: var(--muted); display: flex; gap: 0.5em; align-items: center; white-space: nowrap; .dot { color: var(--rec); } }
+
+.empty { padding: 3rem 0; max-width: 46ch; color: var(--muted); p { margin: 0 0 0.6rem; } .mono { color: var(--text); } }
