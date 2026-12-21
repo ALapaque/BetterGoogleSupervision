@@ -7,3 +7,7 @@ node_modules/
 functions/.env*
 !functions/.env.example
 .vercel
+
+# NAS (générés, contiennent des secrets)
+nas/config/
+nas/docker-compose.yml
