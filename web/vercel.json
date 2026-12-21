@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npx ng build",
+  "outputDirectory": "dist/web/browser",
+  "rewrites": [
+    { "source": "/__/auth/:path*", "destination": "https://nest-cam-93711.firebaseapp.com/__/auth/:path*" },
+    { "source": "/__/firebase/:path*", "destination": "https://nest-cam-93711.firebaseapp.com/__/firebase/:path*" },
+    { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    { "source": "/(.*)\\.(js|css|woff2)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ]
+}

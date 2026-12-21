@@ -1,0 +1,56 @@
+<header>
+  <div class="brand">
+    <h1>Vigie</h1>
+    <p class="mono sub">
+      {{ devices.devices().length }} {{ devices.devices().length > 1 ? 'caméras' : 'caméra' }}
+      <span class="sep">/</span>
+      @if (devices.fromCache()) { <span class="cache">cache</span> } @else { <span class="ok"><span class="dot"></span> en ligne</span> }
+    </p>
+  </div>
+  <div class="right">
+    <time class="mono clock">
+      {{ pad(clock().getHours()) }}<i>:</i>{{ pad(clock().getMinutes()) }}<i>:</i>{{ pad(clock().getSeconds()) }}
+    </time>
+    <button class="btn" (click)="devices.sync()" [disabled]="devices.syncing()">
+      {{ devices.syncing() ? 'Synchro…' : 'Synchroniser' }}
+    </button>
+  </div>
+</header>
+
+@if (devices.syncError(); as e) {
+  <p class="mono err">{{ e }}</p>
+}
+
+<section class="grid">
+  @for (d of devices.devices(); track d.id; let i = $index) {
+    <a class="tile" [routerLink]="['/live', d.id]" [style.--i]="i" [class.disabled]="!d.protocols.includes('WEB_RTC')">
+      <div class="screen">
+        <span class="mono idx">cam {{ pad(i + 1) }}</span>
+        <span class="mono proto">{{ d.protocols.join(' · ') || 'pas de live' }}</span>
+        <span class="play mono"><span class="dot"></span> Live</span>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      </div>
+      <div class="meta">
+        <h2>{{ d.name }}</h2>
+        <p class="mono">
+          {{ typeLabel(d.type) }}@if (d.room && d.room !== d.name) { · {{ d.room }} }
+          @if (d.events.length) { <span class="ev">· {{ d.events.length }} évts</span> }
+        </p>
+      </div>
+    </a>
+  } @empty {
+    @if (devices.loaded() && !devices.syncing()) {
+      <div class="empty">
+        <p class="mono">Aucune caméra synchronisée.</p>
+        <button class="btn primary" (click)="devices.sync()">Lancer la synchro</button>
+      </div>
+    } @else {
+      @for (s of [1, 2, 3]; track s) { <div class="tile skeleton" [style.--i]="s"><div class="screen"></div></div> }
+    }
+  }
+</section>
+
+<footer class="mono">
+  <span>{{ auth.user()?.email }}</span>
+  <button class="link" (click)="auth.signOut()">Déconnexion</button>
+</footer>

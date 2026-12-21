@@ -1,0 +1,45 @@
+<section class="stage" #stage>
+  <video #video playsinline autoplay [muted]="muted()"></video>
+
+  @let s = session();
+  @let st = s?.status() ?? 'idle';
+
+  @if (st !== 'live' && st !== 'renewing') {
+    <div class="overlay">
+      @if (st === 'error') {
+        <p class="mono err">Flux interrompu</p>
+        <p class="detail">{{ s?.error() }}</p>
+        <button class="btn primary" (click)="retry()">Relancer</button>
+      } @else if (!device() && devicesLoaded()) {
+        <p class="mono err">Caméra inconnue</p>
+      } @else {
+        <p class="mono wait"><span class="dot blink"></span> Établissement du flux</p>
+        <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+      }
+    </div>
+  }
+
+  <header>
+    <a class="back mono" routerLink="/">← Caméras</a>
+    <div class="title">
+      <h1>{{ device()?.name ?? '…' }}</h1>
+      <p class="mono">{{ device() ? typeLabel(device()!.type) : '' }}@if (device()?.room && device()?.room !== device()?.name) { · {{ device()?.room }} }</p>
+    </div>
+    <span class="rec mono" [class.on]="st === 'live' || st === 'renewing'">
+      <span class="dot" [class.blink]="st === 'live'"></span>{{ st === 'renewing' ? 'Renouvellement' : 'En direct' }}
+    </span>
+  </header>
+
+  <footer>
+    <div class="session">
+      <span class="mono label">Session</span>
+      <span class="mono time">{{ countdown() }}</span>
+      <div class="meter"><i [style.transform]="'scaleX(' + progress() + ')'"></i></div>
+      @if ((s?.renewals() ?? 0) > 0) { <span class="mono renew">↻ {{ s?.renewals() }}</span> }
+    </div>
+    <div class="controls">
+      <button class="btn" (click)="toggleMute()" [attr.aria-pressed]="!muted()">{{ muted() ? 'Son coupé' : 'Son activé' }}</button>
+      <button class="btn" (click)="fullscreen()">Plein écran</button>
+    </div>
+  </footer>
+</section>

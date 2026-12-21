@@ -14,9 +14,13 @@
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
+    "@angular/fire": "^22.0.0",
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/martian-mono": "^5.3.1",
+    "firebase": "^13.5.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
