@@ -7,7 +7,7 @@ export const REGION = 'europe-west1';
 export const SDM_PROJECT_ID = defineString('SDM_PROJECT_ID');
 /** ID client OAuth « Application Web » (public, pas un secret). */
 export const OAUTH_CLIENT_ID = defineString('OAUTH_CLIENT_ID');
-/** Seul e-mail autorisé à utiliser l'app. */
+/** E-mails autorisés à utiliser l'app (séparés par des virgules). */
 export const ALLOWED_EMAIL = defineString('ALLOWED_EMAIL');
 
 export const OAUTH_CLIENT_SECRET = defineSecret('SDM_OAUTH_CLIENT_SECRET');
