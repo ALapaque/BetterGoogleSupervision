@@ -67,9 +67,9 @@ authUrl.search = new URLSearchParams({
   scope: SCOPE,
 }).toString();
 
-console.log('\nOuvre cette URL, choisis TOUTES tes caméras, puis copie l’URL google.com sur laquelle tu arrives :\n');
-console.log(authUrl.toString(), '\n');
-const pasted = (await rl.question('URL (ou code) : ')).trim();
+if (!process.argv[2]) console.log('\nOuvre cette URL, choisis TOUTES tes caméras, puis copie l’URL google.com sur laquelle tu arrives :\n');
+if (!process.argv[2]) console.log(authUrl.toString(), '\n');
+const pasted = (process.argv[2] ?? (await rl.question('URL (ou code) : '))).trim();
 rl.close();
 const code = pasted.startsWith('http') ? new URL(pasted).searchParams.get('code') : pasted;
 if (!code) throw new Error('Aucun code trouvé');
