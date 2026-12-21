@@ -1,5 +1,5 @@
 <a class="tile" [routerLink]="['/live', device().id]" [class.disabled]="!canLive()" [class.streaming]="streaming()">
-  <div class="screen" [class.has-thumb]="!!thumb()">
+  <div class="screen" [class.has-thumb]="!!thumb() || streaming()">
     @if (thumb(); as t) {
       <img [src]="t.url" alt="" decoding="async" />
     }
