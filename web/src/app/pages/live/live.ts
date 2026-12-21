@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Functions } from '@angular/fire/functions';
 import { DevicesService, typeLabel } from '../../core/devices.service';
 import { LiveSession } from '../../core/live-session';
+import { ThumbsService } from '../../core/thumbs.service';
 
 const SESSION_MS = 5 * 60_000;
 
@@ -16,6 +17,8 @@ export class Live implements OnDestroy {
   readonly id = input.required<string>();
 
   private functions = inject(Functions);
+  private thumbs = inject(ThumbsService);
+  private snapTimer = setInterval(() => this.snap(), 20_000);
   private devices = inject(DevicesService);
   private video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private stage = viewChild<ElementRef<HTMLElement>>('stage');
@@ -60,9 +63,16 @@ export class Live implements OnDestroy {
       if (el && stream && el.srcObject !== stream) {
         el.srcObject = stream;
         void el.play().catch(() => {});
+        setTimeout(() => this.snap(), 2500);
       }
     });
     document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  private snap(): void {
+    const st = this.session()?.status();
+    const d = this.device();
+    if (d && (st === 'live' || st === 'renewing')) this.thumbs.capture(d.id, this.video()?.nativeElement);
   }
 
   protected retry(): void {
@@ -82,6 +92,8 @@ export class Live implements OnDestroy {
 
   ngOnDestroy(): void {
     document.removeEventListener('visibilitychange', this.onVisibility);
+    clearInterval(this.snapTimer);
+    this.snap();
     void this.session()?.stop();
   }
 }

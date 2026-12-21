@@ -1,0 +1,32 @@
+<a class="tile" [routerLink]="['/live', device().id]" [class.disabled]="!canLive()" [class.streaming]="streaming()">
+  <div class="screen" [class.has-thumb]="!!thumb()">
+    @if (thumb(); as t) {
+      <img [src]="t.url" alt="" decoding="async" />
+    }
+    @if (session()) {
+      <video #video playsinline autoplay muted></video>
+    }
+    <span class="mono idx">cam {{ pad(index() + 1) }}</span>
+    @if (streaming()) {
+      <span class="mono badge live"><span class="dot blink"></span> live</span>
+    } @else if (session()) {
+      <span class="mono badge">connexion…</span>
+    } @else if (thumb()) {
+      <span class="mono badge">{{ thumbAgo() }}</span>
+    } @else {
+      <span class="mono badge faint">{{ device().protocols.join(' · ') || 'pas de live' }}</span>
+    }
+    @if (canLive()) {
+      <span class="play mono"><span class="dot"></span> Plein écran</span>
+    } @else {
+      <span class="mono rtsp">RTSP · lecture impossible dans le navigateur</span>
+    }
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+  </div>
+  <div class="meta">
+    <h2>{{ device().name }}</h2>
+    <p class="mono">
+      {{ typeLabel(device().type) }}@if (device().room && device().room !== device().name) { · {{ device().room }} }
+    </p>
+  </div>
+</a>

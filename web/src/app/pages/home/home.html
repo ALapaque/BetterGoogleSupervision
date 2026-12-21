@@ -11,9 +11,14 @@
     <time class="mono clock">
       {{ pad(clock().getHours()) }}<i>:</i>{{ pad(clock().getMinutes()) }}<i>:</i>{{ pad(clock().getSeconds()) }}
     </time>
-    <button class="btn" (click)="devices.sync()" [disabled]="devices.syncing()">
-      {{ devices.syncing() ? 'Synchro…' : 'Synchroniser' }}
-    </button>
+    <div class="actions">
+      <button class="btn" [class.on]="mosaic()" (click)="toggleMosaic()" [attr.aria-pressed]="mosaic()">
+        <span class="dot" [class.blink]="mosaic()"></span> Mosaïque live
+      </button>
+      <button class="btn" (click)="devices.sync()" [disabled]="devices.syncing()">
+        {{ devices.syncing() ? 'Synchro…' : 'Synchroniser' }}
+      </button>
+    </div>
   </div>
 </header>
 
@@ -22,22 +27,8 @@
 }
 
 <section class="grid">
-  @for (d of devices.devices(); track d.id; let i = $index) {
-    <a class="tile" [routerLink]="['/live', d.id]" [style.--i]="i" [class.disabled]="!d.protocols.includes('WEB_RTC')">
-      <div class="screen">
-        <span class="mono idx">cam {{ pad(i + 1) }}</span>
-        <span class="mono proto">{{ d.protocols.join(' · ') || 'pas de live' }}</span>
-        <span class="play mono"><span class="dot"></span> Live</span>
-        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
-      </div>
-      <div class="meta">
-        <h2>{{ d.name }}</h2>
-        <p class="mono">
-          {{ typeLabel(d.type) }}@if (d.room && d.room !== d.name) { · {{ d.room }} }
-          @if (d.events.length) { <span class="ev">· {{ d.events.length }} évts</span> }
-        </p>
-      </div>
-    </a>
+  @for (d of sorted(); track d.id; let i = $index) {
+    <app-cam-tile [device]="d" [index]="i" [live]="mosaic() && visible()" [now]="clock().getTime()" />
   } @empty {
     @if (devices.loaded() && !devices.syncing()) {
       <div class="empty">
@@ -45,7 +36,7 @@
         <button class="btn primary" (click)="devices.sync()">Lancer la synchro</button>
       </div>
     } @else {
-      @for (s of [1, 2, 3]; track s) { <div class="tile skeleton" [style.--i]="s"><div class="screen"></div></div> }
+      @for (s of [1, 2, 3]; track s) { <div class="skeleton" [style.--i]="s"></div> }
     }
   }
 </section>
