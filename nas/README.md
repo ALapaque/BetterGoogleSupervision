@@ -68,8 +68,8 @@ go2rtc réessaie seul sur 429 (attente 30 s, puis 60 s).
 
 - Le flux vient de Google : pas d'enregistrement si Internet tombe, et une petite coupure est
   possible quand Google refuse un renouvellement (go2rtc rouvre alors le flux).
-- **Sonnette « Hall »** : si c'est un modèle sur batterie, un flux continu la videra très vite.
-  Dans ce cas, retirer son service du compose (ou ne l'enregistrer que sur événements).
+- Toutes les caméras, sonnette « Hall » comprise, sont filaires : le flux continu ne pose pas de
+  problème de batterie.
 - **Hub Max (Cuisine, Salle de bain)** : en RTSP Google aujourd'hui. Google les fait migrer vers
   l'app Home / WebRTC (échéance annoncée au 25/01/2027) : relancer `node nas/generate-config.mjs`
   après la migration pour basculer leur protocole, puis redéployer le projet.
