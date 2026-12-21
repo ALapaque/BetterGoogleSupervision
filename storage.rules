@@ -1,0 +1,10 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /events/{path=**} {
+      allow read: if request.auth != null && request.auth.token.owner == true;
+      allow write: if false;
+    }
+    match /{path=**} { allow read, write: if false; }
+  }
+}

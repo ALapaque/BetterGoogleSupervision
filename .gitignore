@@ -1,0 +1,9 @@
+node_modules/
+.firebase/
+*.log
+.env
+.env.*
+!.env.example
+functions/.env*
+!functions/.env.example
+.vercel
