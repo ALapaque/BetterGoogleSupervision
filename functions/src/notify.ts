@@ -80,10 +80,17 @@ export async function notifyThread(threadId: string): Promise<void> {
     }
   }
 
+  // Aucun appareil atteint : le compte redevient notifiable, le prochain message du même thread retentera.
+  const release = (uid: string) => ref.update({ notifiedUids: FieldValue.arrayRemove(uid) });
+
   for (const { uid, wanted } of uids) {
     const kind = PRIORITY.find((k) => (ev.types as EventKind[]).includes(k) && wanted.includes(k)) ?? ev.types[0];
     const tokens = await db.collection('fcmTokens').where('uid', '==', uid).get();
-    if (tokens.empty) continue;
+    if (tokens.empty) {
+      logger.warn('Notification impossible : aucun appareil enregistré', { threadId, uid });
+      await release(uid);
+      continue;
+    }
     const res = await getMessaging().sendEachForMulticast({
       tokens: tokens.docs.map((d) => d.id),
       // Message « data » uniquement : c'est notre service worker qui affiche la notification (pas de doublon avec ngsw).
@@ -95,13 +102,27 @@ export async function notifyThread(threadId: string): Promise<void> {
         ...(image ? { image } : {}),
       },
       webpush: { headers: { Urgency: 'high', TTL: '600' } },
+    }).catch(async (e: Error) => {
+      logger.error('Envoi FCM impossible', { threadId, uid, error: e.message });
+      await release(uid);
+      return null;
     });
+    if (!res) continue;
+    if (!res.successCount) await release(uid);
     // Nettoie les jetons morts (app désinstallée, permission retirée…)
     await Promise.all(
       res.responses.map((r, i) =>
         r.error && /not-registered|invalid-registration/.test(r.error.code) ? tokens.docs[i].ref.delete() : null,
       ),
     );
-    logger.info('Notification envoyée', { threadId, uid, success: res.successCount, failure: res.failureCount });
+    const summary = { threadId, uid, success: res.successCount, failure: res.failureCount };
+    if (res.failureCount) {
+      logger.warn('Notification en échec sur au moins un appareil', {
+        ...summary,
+        errors: res.responses.flatMap((r) => (r.error ? [`${r.error.code} : ${r.error.message}`] : [])),
+      });
+    } else {
+      logger.info('Notification envoyée', summary);
+    }
   }
 }

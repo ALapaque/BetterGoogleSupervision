@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Firestore, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp } from '@angular/fire/firestore';
+import { Firestore, doc, getDocFromServer, onSnapshot, setDoc, deleteDoc, serverTimestamp } from '@angular/fire/firestore';
 import { Messaging, getToken, deleteToken, isSupported } from '@angular/fire/messaging';
 import { AuthService } from './auth.service';
 import type { EventKind } from './events.service';
@@ -67,7 +67,13 @@ export class SettingsService {
     if (Notification.permission === 'denied') return this.push.set('denied');
     if (Notification.permission === 'granted' && localStorage.getItem(TOKEN_KEY)) {
       this.push.set('enabled');
-      void this.registerToken(); // rafraîchit le jeton (il peut tourner)
+      try {
+        await this.registerToken(); // rafraîchit le jeton (il peut tourner)
+      } catch (e) {
+        if (!navigator.onLine) return; // hors ligne : on ne sait rien de plus, on retentera au prochain lancement
+        this.pushError.set(`Notifications à réactiver : ${(e as Error).message}`);
+        this.push.set('default');
+      }
       return;
     }
     this.push.set('default');
@@ -103,8 +109,10 @@ export class SettingsService {
 
   private async registerToken(): Promise<void> {
     const registration = await navigator.serviceWorker.ready;
-    const token = await getToken(this.messaging, { serviceWorkerRegistration: registration });
     const prev = localStorage.getItem(TOKEN_KEY);
+    // Jeton supprimé par le serveur (mort côté FCM) : sans ça, getToken() rendrait le même jeton depuis son cache.
+    if (prev && (await this.isRevoked(prev))) await deleteToken(this.messaging);
+    const token = await getToken(this.messaging, { serviceWorkerRegistration: registration });
     if (prev && prev !== token) await deleteDoc(doc(this.db, 'fcmTokens', prev)).catch(() => {});
     await setDoc(doc(this.db, 'fcmTokens', token), {
       uid: this.auth.user()!.uid,
@@ -112,5 +120,14 @@ export class SettingsService {
       userAgent: navigator.userAgent.slice(0, 200),
     });
     localStorage.setItem(TOKEN_KEY, token);
+  }
+
+  /** Vrai si le serveur a retiré ce jeton. Les règles refusent la lecture d'un document absent (`permission-denied`). */
+  private async isRevoked(token: string): Promise<boolean> {
+    try {
+      return !(await getDocFromServer(doc(this.db, 'fcmTokens', token))).exists();
+    } catch (e) {
+      return (e as { code?: string }).code === 'permission-denied';
+    }
   }
 }
