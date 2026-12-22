@@ -30,6 +30,10 @@ export class Settings {
     return this.s.settings().rules[deviceId]?.includes(k) ?? false;
   }
 
+  protected isShown(deviceId: string, k: EventKind): boolean {
+    return !this.s.settings().hidden[deviceId]?.includes(k);
+  }
+
   protected addQuiet(): void {
     const r: QuietRange = { start: this.newStart(), end: this.newEnd() };
     if (!r.start || !r.end || r.start === r.end) return;

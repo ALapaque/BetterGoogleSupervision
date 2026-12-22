@@ -16,7 +16,9 @@ h1 {
   text-transform: uppercase;
   font-variation-settings: 'wdth' 62;
 }
-.sub { color: var(--muted); margin: 0.7rem 0 0; }
+.sub { color: var(--muted); margin: 0.7rem 0 0; display: flex; justify-content: space-between; gap: 1rem; }
+/* Zone de toucher élargie sans déplacer la ligne. */
+.masked { padding: 0.9em 0; margin: -0.9em 0; text-underline-offset: 0.35em; text-decoration-color: var(--line-hi); &:hover { color: var(--amber); } }
 
 .filters { display: grid; gap: 0.5rem; padding: 1rem 0; position: sticky; top: 0; z-index: 5; background: linear-gradient(var(--ink) 80%, transparent); }
 .chips { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
