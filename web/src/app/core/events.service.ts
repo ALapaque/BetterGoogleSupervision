@@ -32,6 +32,17 @@ export const TRAIT_KIND: Record<string, EventKind> = {
   CameraSound: 'sound',
 };
 
+/**
+ * Types à montrer pour un événement, dans l'ordre d'affichage, ou `null` s'il est masqué.
+ * Un événement qui regroupe plusieurs types reste visible tant que l'un d'eux est affiché.
+ */
+export function shownKinds(types: EventKind[], hidden: EventKind[] = [], only: EventKind | null = null): EventKind[] | null {
+  // Type pas encore connu (l'aperçu vidéo arrive parfois en premier) : on attend si la caméra est filtrée.
+  if (!types.length) return hidden.length || only ? null : [];
+  const shown = KIND_ORDER.filter((k) => types.includes(k) && !hidden.includes(k));
+  return shown.length && (!only || shown.includes(only)) ? shown : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EventsService {
   private db = inject(Firestore);

@@ -52,6 +52,26 @@
   </div>
 </section>
 
+<section class="block" id="afficher">
+  <h2 class="mono">Quoi afficher</h2>
+  <p class="hint">Les types décochés disparaissent de la page Événements. Ils restent enregistrés, et tes notifications ne changent pas.</p>
+  <div class="cams">
+    @for (c of cams(); track c.device.id) {
+      <div class="cam">
+        <h3>{{ c.device.name }}</h3>
+        <div class="toggles">
+          @for (k of c.kinds; track k) {
+            <button class="tog mono" [attr.data-k]="k" [class.on]="isShown(c.device.id, k)" [attr.aria-pressed]="isShown(c.device.id, k)"
+                    (click)="s.toggleHidden(c.device.id, k)">
+              <span class="box"></span>{{ labels[k] }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>
+
 <section class="block">
   <h2 class="mono">Plages de silence</h2>
   <p class="hint">Aucune notification pendant ces heures (heure de Bruxelles). Les événements restent enregistrés.</p>

@@ -8,7 +8,7 @@ h1 { margin: 0; font-size: clamp(2.6rem, 9vw, 5.5rem); line-height: .82; font-we
 .sub { color: var(--muted); margin: .7rem 0 0; text-transform: none; }
 
 .block { padding: 1.6rem 0; border-bottom: 1px solid var(--line); animation: rise .5s both; }
-.block:nth-of-type(2) { animation-delay: 60ms; } .block:nth-of-type(3) { animation-delay: 120ms; }
+.block:nth-of-type(2) { animation-delay: 60ms; } .block:nth-of-type(3) { animation-delay: 120ms; } .block:nth-of-type(4) { animation-delay: 180ms; }
 h2 { color: var(--amber); margin: 0 0 .9rem; font-weight: 600; }
 .hint { color: var(--muted); margin: 0 0 1rem; max-width: 56ch; line-height: 1.5; }
 .state.ok { color: var(--ok); display: flex; gap: .6em; align-items: center; }
@@ -35,3 +35,6 @@ input[type='time'] { background: var(--panel); border: 1px solid var(--line-hi);
 .link { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; text-transform: inherit; letter-spacing: inherit; &:hover { color: var(--rec); } }
 
 footer { margin-top: 2rem; display: flex; justify-content: space-between; color: var(--faint); }
+
+/* Lien depuis Événements : le titre s'arrête sous la barre d'état de l'iPhone. */
+#afficher { scroll-margin-top: var(--safe-top); }

@@ -1,6 +1,11 @@
 <header>
   <h1>Événements</h1>
-  <p class="mono sub">{{ loading() ? 'chargement…' : rows().length ? 'historique 30 jours' : '' }}</p>
+  <p class="mono sub">
+    <span>{{ loading() ? 'chargement…' : rows().length ? 'historique 30 jours' : '' }}</span>
+    @if (hiddenCount(); as n) {
+      <a class="masked" routerLink="/settings" fragment="afficher">{{ n }} {{ n > 1 ? 'types masqués' : 'type masqué' }}</a>
+    }
+  </p>
 </header>
 
 <div class="filters">
@@ -23,8 +28,13 @@
 
 @if (!loading() && !rows().length) {
   <div class="empty">
-    <p class="mono">Rien pour l'instant.</p>
-    <p>Les nouveaux événements de tes caméras apparaîtront ici en temps réel, avec leur image quand la caméra en fournit une.</p>
+    @if (hiddenCount()) {
+      <p class="mono">Rien à afficher.</p>
+      <p>Certains types sont masqués pour cette vue. Tu peux les réafficher dans <a routerLink="/settings" fragment="afficher">Réglages</a>.</p>
+    } @else {
+      <p class="mono">Rien pour l'instant.</p>
+      <p>Les nouveaux événements de tes caméras apparaîtront ici en temps réel, avec leur image quand la caméra en fournit une.</p>
+    }
   </div>
 }
 
@@ -38,7 +48,7 @@
         <div class="body">
           <strong>{{ deviceName(r.ev.deviceId) }}</strong>
           <span class="kinds">
-            @for (k of sortedKinds(r.ev.types); track k) {
+            @for (k of r.types; track k) {
               <span class="k mono" [attr.data-k]="k">{{ labels[k] }}</span>
             }
           </span>

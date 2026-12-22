@@ -1,5 +1,5 @@
 import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { provideAuth, indexedDBLocalPersistence, initializeAuth, browserPopupRedirectResolver } from '@angular/fire/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, provideFirestore } from '@angular/fire/firestore';
@@ -14,7 +14,7 @@ import { firebaseConfig, FUNCTIONS_REGION } from '../environments/firebase';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
+    provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ anchorScrolling: 'enabled' }), withViewTransitions()),
     provideFirebaseApp(() => initializeApp(firebaseConfig)),
     provideAuth(() =>
       initializeAuth(getApp(), { persistence: indexedDBLocalPersistence, popupRedirectResolver: browserPopupRedirectResolver }),
