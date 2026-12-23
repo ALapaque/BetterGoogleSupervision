@@ -15,6 +15,17 @@ Google SDM (WebRTC / RTSP) ──> go2rtc (Docker, 1 conteneur par caméra) ─�
 - L'audio Opus des caméras WebRTC est converti en AAC (`ffmpeg:cam#audio=aac`, `default_query: mp4`),
   car Surveillance Station ne lit pas l'Opus.
 
+## Surveillance automatique (healthcheck + autoheal)
+
+Google peut garder une connexion WebRTC ouverte sans plus envoyer d'images (vu sur la sonnette le
+22/12/2026) : go2rtc reste alors « connecté » à vide et Surveillance Station n'enregistre rien.
+Chaque conteneur a donc un healthcheck (`healthcheck.sh`, toutes les 60 s) : si un flux Nest est
+ouvert et que son compteur d'octets n'avance plus pendant 3 contrôles, le conteneur passe
+« unhealthy » et le conteneur `go2rtc-autoheal` le redémarre (~3-4 min de trou au pire).
+Une caméra coupée dans Google Home n'a pas de flux ouvert : elle reste « healthy », pas de boucle.
+
+`autoheal` a accès au socket Docker du NAS (nécessaire pour redémarrer les conteneurs).
+
 ## 1. Générer les fichiers (sur le PC, une fois)
 
 Pré-requis : `gcloud` connecté au compte propriétaire, `functions/.env` rempli (comme pour Vigie).
@@ -30,7 +41,8 @@ et écrit, dans `nas/` :
 |---|---|---|
 | `.env` | identifiants OAuth + utilisateur / mot de passe RTSP (généré une fois, conservé ensuite) | non |
 | `config/<camera>.yaml` | config go2rtc d'une caméra | non |
-| `docker-compose.yml` | un service par caméra, ports RTSP 8561+ et web 1991+ | non |
+| `docker-compose.yml` | un service par caméra, ports RTSP 8561+ et web 1991+, + autoheal | non |
+| `healthcheck.sh` | contrôle « flux figé » (fourni, à copier aussi) | oui |
 
 Il affiche aussi l'URL RTSP de chaque caméra. Les ports suivent l'ordre alphabétique des noms,
 donc ils restent stables tant qu'on ne renomme / n'ajoute pas de caméra.

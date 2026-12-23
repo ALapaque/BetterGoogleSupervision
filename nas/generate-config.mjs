@@ -147,6 +147,15 @@ streams:
     env_file: .env
     volumes:
       - ./config/${c.slug}.yaml:/config/go2rtc.yaml:ro
+      - ./healthcheck.sh:/healthcheck.sh:ro
+    healthcheck:   # flux Nest ouvert mais figé -> unhealthy -> redémarré par autoheal
+      test: ["CMD", "sh", "/healthcheck.sh"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 120s
+    labels:
+      - autoheal=true
     ports:
       - "${RTSP_PORT_BASE + i}:8554"
       - "${API_PORT_BASE + i}:1984"
@@ -160,7 +169,17 @@ writeFileSync(
   `# Généré par generate-config.mjs (pas de secret ici : ils sont dans .env)
 # Un go2rtc par caméra, voir nas/README.md
 services:
-${services.join('\n')}`,
+${services.join('\n')}
+  autoheal:   # redémarre les conteneurs "unhealthy" (Docker ne le fait pas seul)
+    image: willfarrell/autoheal:1.2.0
+    container_name: go2rtc-autoheal
+    restart: unless-stopped
+    environment:
+      - AUTOHEAL_CONTAINER_LABEL=autoheal
+      - AUTOHEAL_INTERVAL=30
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+`,
 );
 
 console.log(`✓ ${cameras.length} caméras, fichiers écrits dans nas/ (.env, config/, docker-compose.yml)\n`);
